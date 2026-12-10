@@ -504,3 +504,38 @@ const FROM = { hanbbeum: 17900, office: 19900, flirting: 16900, drag: 25000, wol
 export const priceFrom = s => FROM[s.id] ?? Math.min(...s.prices.map(p => p.price));
 export const showBySlug = slug => SHOWS.find(s => s.slug === slug);
 export const showUrl = s => `shows/${s.slug}/`;
+
+// ── 공연별 「관람 정보」 자주 묻는 질문(2026-12-10 추가) ──
+// AI 답변이 공연 페이지를 출처로 쓴 경우는 러닝타임·관람 연령·주차·입장 같은 사실 질문이었다(네이버 AI 12/1 「파릇 대학로」).
+// 같은 답변에서 페이지에 문답으로 없던 항목은 「확인 필요」로 나왔다. 그래서 위 SHOWS·RULES·VENUES 값만으로 사실 문답을 만들어
+// 공연마다 붙인다(새 사실 없음). 작품 FAQ에 같은 주제의 질문이 이미 있으면 건너뛴다.
+const wonK = n => Number(n).toLocaleString('ko-KR') + '원';
+function factFaq(s) {
+  const have = re => s.faq.some(f => re.test(f.q));
+  const rules = RULES[s.rules] || [];
+  const v = venueOf(s);
+  const out = [];
+  const add = (re, q, a) => { if (a && !have(re)) out.push({ q, a, fact: true }); };
+  const noLate = rules.find(r => /시작된 뒤에는 입장할 수 없습니다/.test(r));
+  add(/공연 시간|러닝타임|몇 분/, `${s.title} 공연 시간(러닝타임)은 얼마나 되나요?`,
+    s.runtime && `공연 시간은 ${s.runtime}분입니다.${noLate ? ' 공연이 시작된 뒤에는 입장할 수 없으니 여유 있게 도착해 주세요.' : ''}`);
+  add(/몇 살|관람 연령|나이/, `${s.title} 관람 연령은 몇 살부터인가요?`, s.age && `관람 연령은 ${s.age}입니다.`);
+  const park = rules.find(r => /주차/.test(r));
+  add(/주차/, `${s.title} 공연장에 주차할 수 있나요?`,
+    park && v && `${park} 공연장은 ${v.name}(${v.alias && !/건물/.test(v.alias) ? `${v.alias}, ` : ''}${v.addr})이고, 찾아가는 길은 ${v.walk}입니다.`);
+  const doorTime = (s.schedule || []).map(r => (r[1].match(/입장 (\d{1,2}:\d{2})부터/) || [])[1]).find(Boolean);
+  const entry = [...rules.filter(r => /매표소|발권|좌석|입장|신분증|보호자|예약자/.test(r)), ...(doorTime ? [`입장은 ${doorTime}부터입니다.`] : [])];
+  add(/입장|발권|매표소|티켓 수령/, `${s.title} 티켓 수령과 입장은 어떻게 하나요?`, entry.length && entry.join(' '));
+  add(/요일|회차|몇 시|공연 시간은\?/, `${s.title} 공연 요일과 회차 시간은 어떻게 되나요?`,
+    s.schedule?.length && `네이버 예약 기준(${ASOF_LABEL}) ${s.schedule.map(([d, t]) => `${d} ${t}`).join(', ')}입니다.${s.scheduleNote ? ' ' + s.scheduleNote : ''}`);
+  const normal = s.prices?.[0]?.normal;
+  add(/가격|비용|할인|얼마/, `${s.title} 티켓 가격은 얼마인가요?`,
+    s.prices?.length && `네이버 예약 기준(${ASOF_LABEL})${normal && s.prices.every(p => p.normal === normal) && normal > Math.min(...s.prices.map(p => p.price)) ? ` 정가 ${wonK(normal)},` : ''} ${s.prices.map(p => `${p.name} ${wonK(p.price)}${p.note ? `(${p.note})` : ''}`).join(', ')}입니다.`);
+  add(/예매/, `${s.title} 예매는 어디서 하나요?`,
+    s.booking?.url && `네이버 예약에서 바로 예매할 수 있습니다. 이 페이지의 예매 버튼을 누르면 작품 예약 화면으로 이동합니다.${s.rules === 'drag' ? '' : ` 20인 이상 단체 관람은 대표전화 ${SITE.phone}로 문의해 주세요.`}`);
+  const refund = rules.find(r => /취소·환불|환불/.test(r));
+  add(/취소|환불/, `${s.title} 예매 취소·환불은 언제까지 되나요?`,
+    refund && `${refund}${/당일/.test(refund) && !/\d+일 전/.test(refund) ? ' 그 전 취소 규정은 예매한 화면의 안내를 확인해 주세요.' : ''}`);
+  return out;
+}
+for (const s of SHOWS) s.faq = [...s.faq, ...factFaq(s)];
