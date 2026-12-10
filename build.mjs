@@ -15,7 +15,7 @@ if (PREVIEW) process.env.SITE_URL = PREVIEW;
 const OUT = path.resolve(ROOT, opt('--out') || 'dist');
 
 const D = await import('./src/data.mjs');
-const { SITE, SHOWS, FAQ, VENUES, HISTORY, AWARDS, PRESS, BLOG_CATEGORIES, KEYWORDS, CORE_KEYWORDS, rankedPlays, ASOF, ASOF_LABEL, venueOf, priceFrom, totalReviews, avgRating, TOUR_CITIES, NOTICES, TODAY, noticeStatus, noticePeriod, sortedNotices } = D;
+const { SITE, SHOWS, FAQ, VENUES, HISTORY, AWARDS, PRESS, BLOG_CATEGORIES, KEYWORDS, CORE_KEYWORDS, rankedPlays, ASOF, ASOF_LABEL, SHOWS_UPDATED, venueOf, priceFrom, totalReviews, avgRating, TOUR_CITIES, NOTICES, TODAY, noticeStatus, noticePeriod, sortedNotices } = D;
 const { makeUrl, pageUrl, esc, won } = await import('./src/lib.mjs');
 const S = await import('./src/schema.mjs');
 const { page } = await import('./src/layout.mjs');
@@ -84,6 +84,7 @@ function bodyPhoto(p, show) {
   return { bodyImg: 'assets/img/' + cands[Number((h >> 8n) % BigInt(cands.length))], bodyAlt: `${show.title} 공연 장면` };
 }
 const lastPost = posts[0]?.date || ASOF;
+const SHOWS_MOD = SHOWS_UPDATED > ASOF ? SHOWS_UPDATED : ASOF; // 공연 페이지 lastmod
 
 // 제목·설명에 함께 쓰는 공연 이름. 설명은 문장 단위로 잘라 끊긴 채 노출되지 않게 한다.
 const ALL_SHOWS = ['한뼘사이', '사내연애 보고서', '플러팅', '수상한 룸메이트', '드랙인혜화', '늑대숲 또옹돼지 원정대', '피노키오야 노올자'].join(', ');
@@ -109,7 +110,7 @@ const naverPosts = freshPosts(await loadNaverBlog(ROOT, SITE.channels.blog.rss),
   const out = 'shows/index.html', url = pageUrl(out);
   const t = '대학로 연극 순위·공연추천, 연극 예매 가격 비교 | 파릇';
   const d = `${ALL_SHOWS}까지 파릇 공연 ${SHOWS.length}편의 관람평 순위·공연장·시간·가격을 비교하고 바로 연극 예매하세요. 서울 혜화역 연극 공연추천(${ASOF_LABEL} 기준).`;
-  emit({ out, section: 'shows/', pri: '0.9', title: t, description: d, keywords: ['대학로 연극 추천', '혜화 연극 추천', '대학로 공연', '대학로 어린이 뮤지컬'],
+  emit({ out, section: 'shows/', pri: '0.9', mod: SHOWS_MOD, title: t, description: d, keywords: ['대학로 연극 추천', '혜화 연극 추천', '대학로 공연', '대학로 어린이 뮤지컬'],
     schema: S.graph(S.organization(), S.website(), S.webpage({ url, title: t, description: d, type: 'CollectionPage' }), S.showList(url), bc([['홈', ''], ['공연', 'shows/']])),
     body: u => P.showsIndex(u) });
 }
@@ -121,7 +122,7 @@ for (const s of SHOWS) {
   // 검색 결과 제목 앞쪽에 최저가를 붙인다(가격은 data.mjs에서 계산 — 가격이 바뀌면 같이 바뀜)
   const [tHead, ...tRest] = s.seo.title.split(' | ');
   const title = [`${tHead} ${won(priceFrom(s))}부터`, ...tRest].join(' | ');
-  emit({ out, section: 'shows/', pri: '0.9', title: `${title} | 파릇`, description: d, ogImage: `assets/img/shows/${s.slug}/og.jpg`, keywords: s.seo.keywords,
+  emit({ out, section: 'shows/', pri: '0.9', mod: SHOWS_MOD, title: `${title} | 파릇`, description: d, ogImage: `assets/img/shows/${s.slug}/og.jpg`, keywords: s.seo.keywords,
     schema: S.graph(S.organization(), S.website(), S.webpage({ url, title: s.seo.title, description: d, image }), S.event(s, url, [image, SITE.url + `assets/img/shows/${s.slug}/poster.webp`]), bc([['홈', ''], ['공연', 'shows/'], [s.title, `shows/${s.slug}/`]]), S.faqPage(s.faq, url)),
     body: u => P.showPage(u, s, posts) });
 }
@@ -146,7 +147,7 @@ const info = [
 for (const it of info) {
   const url = pageUrl(it.out);
   const faqs = it.faq === 'all' ? [...FAQ, ...SHOWS.flatMap(s => s.faq)] : it.faq ? FAQ.filter(f => f.pages.includes(it.faq)) : [];
-  emit({ out: it.out, section: it.out.split('/')[0] + '/', pri: it.pri, title: it.title, description: it.description,
+  emit({ out: it.out, section: it.out.split('/')[0] + '/', pri: it.pri, ...(it.faq === 'all' ? { mod: SHOWS_MOD } : {}), title: it.title, description: it.description,
     schema: S.graph(S.organization(), S.website(), S.webpage({ url, title: it.title, description: it.description, type: it.type }), bc([['홈', ''], [it.name, it.out.replace('index.html', '')]]), S.faqPage(faqs, url), ...(it.extra ? it.extra() : [])),
     body: u => it.render(u) });
 }

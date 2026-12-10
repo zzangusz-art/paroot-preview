@@ -5,6 +5,9 @@ import fs from 'node:fs';
 
 export const ASOF = '2026-10-23';
 export const ASOF_LABEL = '2026년 10월 23일';
+// 공연 페이지(공연 목록·상세·FAQ) 내용을 마지막으로 고친 날: sitemap lastmod와 IndexNow 알림 기준. 가격 기준일(ASOF)과 별개다.
+// 공연 소개·관람 정보·FAQ를 고치면 이 날짜도 같이 바꾼다.
+export const SHOWS_UPDATED = '2026-12-10';
 
 // 방문 분석 ID: 환경 변수(Railway Variables 등)가 형식에 맞을 때만 그 값을 쓰고, 비었거나 틀리면(공백 등) 기본값을 쓴다
 const envId = (key, re, fallback = '') => { const v = (process.env[key] || '').trim(); return re.test(v) ? v : fallback; };
