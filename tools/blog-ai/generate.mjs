@@ -73,7 +73,63 @@ const BANNED = [
 const UNITS = /(\d[\d,]*(?:\.\d+)?)\s*(원|분|시간|시|%|개월|개|일|명|건|편|년|월|세|층|회|곳|점|km|m)/g;
 
 // 어드민(/admin/)에서 사람이 쓴 글(머리말 editor: admin)은 형식·링크만 보고, AI 글용 사실·문체 검사는 하지 않는다
-export function validate(md, { allowed, slugs }) {
+// ── 작성 기준 v2(2026-12-10, AEO&GEO/블로그_작성기준_v2.md): 분량 2,000~5,500자, 한눈에 보기, 질문형 소제목, 구간 900자, 표, FAQ 3개, 내부 링크 2개, 반복 금지
+// 적용 대상: 발행기가 새로 쓰는 글(검증 시 v2: true, 발행 파일 머리말 rules: v2) + date >= V2_FROM 인 글.
+// 2026-12-31까지 미리 써 둔 예약 글 35편은 v1 기준으로 계속 검사한다. 그 사이 빈 발행 칸(예: 12-14·12-16 18:00)에 AI가 새로 쓰는 글은 머리말 rules: v2 로 v2 검사를 받는다.
+// 어드민 글(editor: admin)은 validateHuman 그대로(v2 대상 아님).
+const V2_FROM = '2027-01-01';
+const isV2 = (meta, force) => !!force || meta.rules === 'v2' || String(meta.date || '') >= V2_FROM;
+const QUESTION_H = /\?\s*$|나요|까|무엇|어떻게|왜|얼마|차이/;
+const plainText = s => s.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*\*|__|`/g, '');
+// 기준일 문구(「2026년 10월 기준」「2026년 10월 23일 네이버 예약 기준」「2026-10-20 기준」)는 v2가 숫자마다 붙이라고 하므로 6어절 반복 검사에서 뺀다
+const ASOF_RE = /\d{4}(?:년\s*\d{1,2}월(?:\s*\d{1,2}일)?|-\d{2}-\d{2})(?:\s*네이버 예약)?\s*기준/g;
+function checkV2(body, keyword) {
+  const errs = [];
+  if (keyword) { const kn = body.replace(/\s+/g, '').split(String(keyword).replace(/\s+/g, '')).length - 1; if (kn < 2 || kn > 10) errs.push(`대표 키워드 "${keyword}" 본문 ${kn}번: 2~10번`); }
+  const len = body.replace(/\s+/g, '').length;
+  if (len < 2000 || len > 5500) errs.push(`본문 길이 ${len}자(공백 제외): 2,000~5,500자(목표 2,500~4,000자)`);
+  const lines = body.replace(/\r/g, '').split('\n');
+  const firstH = lines.findIndex(l => /^#{2,3}\s/.test(l));
+  const intro = (firstH < 0 ? lines : lines.slice(0, firstH)).join('\n').trim();
+  const introBlocks = intro.split(/\n\s*\n/).filter(b => b.trim());
+  if (!intro || /^(#|\||[-*]\s|\d+[.)]\s|>)/.test(intro)) errs.push('첫 문단은 질문에 바로 답하는 일반 문단이어야 함');
+  else if (introBlocks.length > 1) errs.push(`첫 소제목 앞에는 직답 문단 1개만(현재 ${introBlocks.length}개)`);
+  const h2 = lines.filter(l => /^##\s/.test(l)).map(l => l.replace(/^##\s+/, '').trim());
+  if (h2.length < 6 || h2.length > 9) errs.push(`## 소제목 ${h2.length}개: 6~9개(한눈에 보기·자주 묻는 질문 포함)`);
+  if (h2[0] !== '한눈에 보기') errs.push('첫 문단 바로 다음 소제목은 "## 한눈에 보기"');
+  else {
+    const at = lines.findIndex(l => /^##\s+한눈에 보기\s*$/.test(l)), end = lines.findIndex((l, i) => i > at && /^#{2,3}\s/.test(l));
+    const items = lines.slice(at + 1, end < 0 ? undefined : end).filter(l => /^\s*(?:[-*]|\d+[.)])\s+\S/.test(l)).length;
+    if (items < 3 || items > 5) errs.push(`"한눈에 보기" 목록 ${items}줄: 3~5줄`);
+  }
+  const main = h2.filter(t => t !== '한눈에 보기' && !/^자주 묻는 질문/.test(t));
+  const q = main.filter(t => QUESTION_H.test(t)).length;
+  if (main.length && q * 2 < main.length) errs.push(`질문형 본문 소제목 ${q}/${main.length}개: 절반 이상을 질문형으로(…인가요? …얼마인가요? …어떻게 하나요? …차이는?)`);
+  let head = '(첫 문단)', size = 0;
+  const flush = () => { if (size > 900) errs.push(`"${head}" 구간 ${size}자: 소제목 사이 900자 이하(넘으면 소제목을 나눔)`); };
+  for (const l of lines) { if (/^#{2,3}\s/.test(l)) { flush(); head = l.replace(/^#+\s+/, '').trim(); size = 0; } else size += l.replace(/\s+/g, '').length; }
+  flush();
+  if (!/^\|.*\|\s*\n\|\s*:?-{2,}/m.test(body)) errs.push('마크다운 표 1개 이상 필요');
+  if ((body.match(/^###\s+Q\./mg) || []).length < 3) errs.push('FAQ 질문(### Q.) 3개 이상 필요');
+  const links = new Set([...body.matchAll(/\]\(([^)\s]+)\)/g)].map(m => m[1]).filter(h => !/^(https?:|tel:|#)/.test(h) && h && isInternal(h)));
+  if (links.size < 2) errs.push(`내부 링크 ${links.size}개: 서로 다른 사이트 안 페이지 2개 이상`);
+  // 반복: 같은 문장(공백 제외 15자 이상) 2번, 같은 6어절 묶음 3번 이상이면 실패(소제목·표 제외)
+  const prose = lines.filter(l => l.trim() && !/^#/.test(l) && !/^\|/.test(l)).map(l => plainText(l.replace(/^\s*(?:[-*]|\d+[.)]|>)\s+/, '')));
+  const sent = new Map();
+  for (const l of prose) for (const s of l.split(/(?<=[.!?])\s+/)) { const k = s.replace(/\s+/g, ''); if (k.length >= 15) sent.set(k, (sent.get(k) || 0) + 1); }
+  for (const [k, n] of sent) if (n >= 2) errs.push(`같은 문장 ${n}번: "${k.slice(0, 30)}…"`);
+  const kw = String(keyword || '').split(/\s+/).filter(Boolean);
+  const sh = new Map();
+  for (const l of prose) {
+    const w = l.replace(ASOF_RE, ' ').split(/\s+/).map(x => x.replace(/^[("'「『]+|[.,!?·:;)"'」』]+$/g, '')).filter(Boolean);
+    for (let i = 0; i + 6 <= w.length; i++) { const g = w.slice(i, i + 6); if (kw.length && g.every(x => kw.some(k => x.startsWith(k)))) continue; const k = g.join(' '); sh.set(k, (sh.get(k) || 0) + 1); }
+  }
+  const rep = [...sh].filter(([, n]) => n >= 3);
+  if (rep.length) errs.push(`같은 6어절 묶음 3번 이상: ${rep.slice(0, 3).map(([k, n]) => `"${k}"(${n}번)`).join(', ')}`);
+  return errs;
+}
+
+export function validate(md, { allowed, slugs, v2 }) {
   const errs = [];
   let meta, body;
   try { ({ meta, body } = parseFrontmatter(md)); } catch (e) { return { ok: false, errs: ['머리말 형식 오류: ' + e.message] }; }
@@ -89,10 +145,13 @@ export function validate(md, { allowed, slugs }) {
   const first = (body || '').split(/\n\s*\n/)[0] || '';
   if (meta.keyword && !first.replace(/\s/g, '').includes(meta.keyword.replace(/\s/g, ''))) errs.push(`대표 키워드 "${meta.keyword}"가 첫 문단에 없음`);
   const len = (body || '').replace(/\s+/g, '').length;
-  if (len < 900 || len > 4500) errs.push(`본문 길이 ${len}자(공백 제외) — 900~4,500자`);
   if (!/\n##\s+자주 묻는 질문/.test('\n' + body)) errs.push('"## 자주 묻는 질문" 섹션 없음');
-  if ((body.match(/\n###\s+Q\./g) || []).length < 2) errs.push('FAQ 질문(### Q.) 2개 이상 필요');
-  if ((body.match(/^##\s/mg) || []).length < 4) errs.push('## 소제목 4개 이상 필요(FAQ 포함)');
+  if (isV2(meta, v2)) errs.push(...checkV2(body || '', meta.keyword));
+  else { // v1(2026-12-31까지 예약해 둔 글)
+    if (len < 900 || len > 4500) errs.push(`본문 길이 ${len}자(공백 제외) — 900~4,500자`);
+    if ((body.match(/\n###\s+Q\./g) || []).length < 2) errs.push('FAQ 질문(### Q.) 2개 이상 필요');
+    if ((body.match(/^##\s/mg) || []).length < 4) errs.push('## 소제목 4개 이상 필요(FAQ 포함)');
+  }
   for (const [re, why] of BANNED) { const m = md.match(re); if (m) errs.push(`금지 표현(${why}): "${m[0]}"`); }
   for (const c of OTHERS) if (body.includes(c)) errs.push(`다른 공연·예매처 순위 언급: ${c}`);
   for (const m of body.matchAll(/(?<![\d-])0\d{1,2}-\d{3,4}-\d{4}/g)) if (![SITE.phone, ...SHOWS.map(s => s.booking.phone)].includes(m[0])) errs.push(`사실 목록에 없는 전화번호: ${m[0]}`);
@@ -102,7 +161,7 @@ export function validate(md, { allowed, slugs }) {
   const unknown = new Set();
   for (const m of body.matchAll(UNITS)) { const n = m[1].replace(/,/g, ''); if (!allowed.has(n)) unknown.add(m[0]); }
   if (unknown.size) errs.push(`사실 목록에 없는 수치: ${[...unknown].join(', ')}`);
-  return { ok: errs.length === 0, errs, meta, len };
+  return { ok: errs.length === 0, errs, meta, len, v2: isV2(meta, v2) };
 }
 function validateHuman(meta, body, slugs) {
   const errs = [];
@@ -137,10 +196,23 @@ const SYSTEM = sheet => `당신은 대학로 공연 제작사 "파릇"(주식회
 
 # 문체
 - 존댓말 "-습니다/-입니다"체. 한 문장은 짧게, 한 문단은 2~4문장.
-- 첫 문단에서 질문에 바로 답합니다(결론 먼저). 대표 키워드를 첫 문단과 제목에 자연스럽게 한 번씩 넣고, 본문에서 억지로 반복하지 않습니다.
-- 비교는 마크다운 표로 씁니다. 목록은 꼭 필요할 때만.
+- 첫 문단에서 질문에 바로 답합니다(결론 먼저). 대표 키워드를 첫 문단과 제목에 자연스럽게 넣고, 본문 전체에서는 2~10번만 씁니다. 글이 길어졌다고 더 넣지 않습니다.
 - 공연기획팀 직원이 관객에게 설명하듯 구체적으로. 같은 문장 구조를 반복하지 않고, 문단을 "~하는 것이 중요합니다" 같은 말로 끝내지 않습니다.
 - 내부 링크는 다음 경로만 씁니다(사이트 루트 기준, 앞에 / 없이): ${LINKS.join(', ')}, 그리고 이미 발행된 글 blog/<slug>/. 외부 링크와 전화번호 링크는 쓰지 않습니다.
+
+# 글 구성 (작성 기준 v2, 검사기가 그대로 확인합니다)
+- 한 질문을 깊게 다룹니다. 본문은 공백 제외 2,500~4,000자로 씁니다. 2,000자보다 짧거나 5,500자보다 길면 발행되지 않습니다.
+- 분량이 모자라면 같은 말을 늘리지 말고, 같은 질문 안의 하위 질문(가격과 할인 조건, 회차와 공연 시간, 공연장 찾아가기, 관람 규정, 누구와 보기 좋은지)을 더 다룹니다. 사실 목록만으로 2,000자를 채울 수 없으면 반복으로 채우지 않습니다(검사에 떨어진 글은 초안으로 남고 다음 주제로 넘어갑니다).
+- 첫 문단은 2~3문장으로 질문에 바로 답합니다. 첫 문단은 하나만 씁니다.
+- 첫 문단 바로 다음에 "## 한눈에 보기"를 두고 목록 3~5줄을 씁니다. 각 줄은 숫자나 조건이 들어간 한 문장이고, 본문 문장을 그대로 옮기지 않습니다. "요약하자면" 같은 말은 쓰지 않습니다.
+- "##" 소제목은 한눈에 보기와 자주 묻는 질문을 합쳐 6~9개입니다. 나머지 본문 소제목의 절반 이상은 사람이 AI에게 묻는 문장 그대로 씁니다(예: "공연 시간은 얼마나 되나요?", "아이와 봐도 되나요?", "두 공연의 차이는?").
+- 소제목 사이 글은 250~600자로 씁니다. 한 구간이 900자를 넘으면 소제목을 하나 더 나눕니다.
+- 마크다운 표를 1개 이상 넣습니다(가격, 회차, 공연 비교, 관람 전 체크리스트 중 글에 맞는 것). 표를 이미지로 넣지 않습니다.
+- 사실 목록에 관람평 원문이 있는 공연을 다루면 1개 이상을 고치지 않고 인용하고 출처(네이버 예약 관람평)와 날짜를 밝힙니다.
+- "## 자주 묻는 질문" 아래 "### Q."를 3개 이상 둡니다. 답은 2~3문장이고 앞 본문 문장을 그대로 옮기지 않습니다.
+- 서로 다른 내부 링크를 2개 이상 넣습니다(공연 상세, 오시는 길, FAQ, 관련 글).
+- 숫자는 사실 목록 그대로 쓰고, 같은 문장 안에 기준일을 붙입니다(예: "${ASOF_LABEL} 네이버 예약 기준").
+- 같은 문장(공백 제외 15자 이상)을 두 번 쓰지 않고, 같은 6어절 묶음을 세 번 이상 쓰지 않습니다. 예매 안내도 글 전체에서 한두 번, 매번 다른 문장으로 씁니다.
 
 # 출력 형식 (이 형식 외의 말은 출력하지 않습니다)
 ---
@@ -150,22 +222,29 @@ slug: (영문 소문자-하이픈, 주제 뜻이 드러나게)
 category: (${BLOG_CATEGORIES.join(' | ')} 중 하나)
 tags: (쉼표로 구분 3~5개)
 keyword: (대표 키워드 1개)
-show: (주로 다루는 파릇 공연 slug — ${SHOWS.map(s => s.slug).join(' | ')} — 없으면 비움)
+show: (주로 다루는 파릇 공연 slug: ${SHOWS.map(s => s.slug).join(' | ')}. 없으면 비움)
 ---
-(첫 문단: 질문에 대한 답, 대표 키워드 포함)
+(첫 문단: 질문에 대한 직답 2~3문장, 대표 키워드 포함)
 
-## (소제목 3~5개, 질문형 소제목을 1개 이상 섞기)
+## 한눈에 보기
+- (숫자나 조건이 들어간 한 문장)
+- (3~5줄)
+
+## (본문 소제목 4~7개, 절반 이상 질문형, 소제목마다 250~600자, 표 1개 이상, 내부 링크 2개 이상)
 ...
 
 ## 자주 묻는 질문
 
 ### Q. (질문)
-(답 1~3문장)
+(답 2~3문장)
 
 ### Q. (질문)
-(답 1~3문장)
+(답 2~3문장)
 
-본문은 공백 제외 1,200~2,600자로 씁니다.
+### Q. (질문)
+(답 2~3문장)
+
+본문은 공백 제외 2,500~4,000자로 씁니다.
 
 [사실 목록]
 ${sheet}`;
@@ -186,7 +265,7 @@ ${posts.slice(0, 80).map(p => `- ${p.title} [${p.keyword || ''}] → blog/${p.sl
 위 형식대로 글 한 편을 써 주세요.`;
 }
 
-async function callClaude(client, system, messages, maxTokens = 16000) {
+async function callClaude(client, system, messages, maxTokens = 20000) { // v2 글(공백 제외 2,500~4,000자)에 맞춰 16000에서 올림. SDK 비스트리밍 한도(약 21,333) 아래
   const res = await client.beta.messages.create({
     model: MODEL,
     max_tokens: maxTokens,
@@ -299,7 +378,7 @@ async function main() {
       if (out.refused) { console.log(`[${topic.id}] 거절됨(${out.res.stop_details?.category ?? '분류 없음'}) — 이 주제는 건너뜁니다.`); topic.status = 'skipped'; return false; }
       const u = out.res.usage;
       console.log(`[${topic.id}] 응답 ${attempt}차: 입력 ${u.input_tokens} / 캐시 읽기 ${u.cache_read_input_tokens ?? 0} / 출력 ${u.output_tokens} 토큰, 모델 ${out.res.model}`);
-      v = validate(out.text, { allowed, slugs });
+      v = validate(out.text, { allowed, slugs, v2: true }); // 새 글은 항상 작성 기준 v2
       if (v.ok) {
         const dup = cur.find(p => (p.keyword && p.keyword === v.meta.keyword) || sim(p.title, v.meta.title) >= 0.5);
         if (dup) { v.ok = false; v.errs.push(`기존 글과 겹침: ${dup.title}`); }
@@ -314,7 +393,7 @@ async function main() {
       const { meta, body } = parseFrontmatter(out.text);
       let slug = meta.slug || topic.id; while (slugs.has(slug)) slug += '-2';
       const front = ['---', `title: ${meta.title}`, `description: ${meta.description}`, `slug: ${slug}`, `date: ${today}`, `time: ${time}`,
-        `category: ${meta.category}`, `tags: ${meta.tags.join(', ')}`, `keyword: ${meta.keyword}`, `show: ${meta.show || topic.show || ''}`, 'author: 파릇 공연기획팀', `generated: ${MODEL} ${today}`, `topic: ${topic.id}`, '---'].join('\n');
+        `category: ${meta.category}`, `tags: ${meta.tags.join(', ')}`, `keyword: ${meta.keyword}`, `show: ${meta.show || topic.show || ''}`, 'author: 파릇 공연기획팀', `generated: ${MODEL} ${today}`, 'rules: v2', `topic: ${topic.id}`, '---'].join('\n');
       md = `${front}\n${body}\n`;
       if (v.ok) {
         fs.writeFileSync(path.join(BLOG, `${slug}.md`), md);
