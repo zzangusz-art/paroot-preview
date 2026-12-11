@@ -889,3 +889,15 @@ a, button, summary, label, [role="tab"] { -webkit-tap-highlight-color: transpare
 /* ── 홈 성능: 화면 밖 섹션은 가까워질 때 계산·그리기(첫 화면 레이아웃과 한글 글자 배치 시간을 줄임) ── */
 .home #reviews, .home #spotlight, .home #finder, .home #notice, .home #history, .home #press,
 .home #visit, .home #faq, .home #guide, .home #photos, .home #main > .sec-tight { content-visibility: auto; contain-intrinsic-size: auto 900px; }
+/* 작품 페이지: 이런 분께 맞습니다 · 끝나는 시각 · 관람평 주제 */
+.fit-h{font-size:clamp(22px,2.6vw,30px);margin:48px 0 18px}
+.fit{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 32px;margin:0}
+.fit>div{border-top:1px solid var(--line,#e5e1ea);padding:16px 0 20px}
+.fit dt{font-weight:700;font-size:17px;margin-bottom:6px}
+.fit dd{margin:0;line-height:1.7;word-break:keep-all}
+.se{display:inline-block;white-space:nowrap;margin:2px 16px 2px 0;font-variant-numeric:tabular-nums}
+.topic{margin-top:28px}
+.topic h3{font-size:19px;margin:0 0 4px}
+.topic p{font-size:14px;margin:0 0 12px}
+.topic ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 28px}
+.topic li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line,#e5e1ea)}

@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SITE, SHOWS, FAQ, VENUES, PRESS, NOTICES, BLOG_CATEGORIES, venueOf, priceFrom, ASOF_LABEL, totalReviews, noticeStatus, sortedNotices } from './data.mjs';
+import { SITE, SHOWS, FAQ, VENUES, PRESS, NOTICES, BLOG_CATEGORIES, venueOf, priceFrom, ASOF_LABEL, totalReviews, noticeStatus, sortedNotices, FIT, REVIEW_SAMPLE, endTimes } from './data.mjs';
 import { esc, won, img, phImg, kdate, nl2br } from './lib.mjs';
 import { ico } from './layout.mjs';
 import { showCard, ratingBars, reviewCard, faqAcc, venueCard, rulesList, crumbs, postCard, mapUrl, ratingLine, lightbox, noticeItem, rankTable, hubList, textLinks } from './parts.mjs';
@@ -44,6 +44,13 @@ export function showsIndex(u) {
 ${ctaBand(u)}`;
 }
 
+// 최근 관람평을 직접 읽고 센 주제별 건수(연극 네 편). 많이 나온 순으로 네 가지만 보여 준다
+function topics(s) {
+  const i = Object.keys(REVIEW_SAMPLE.plays).indexOf(s.title); if (i < 0) return '';
+  const rows = REVIEW_SAMPLE.topics.map(t => [t[0], t[i + 1]]).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  return `<div class="topic"><h3>${esc(s.title)} 관객이 많이 적은 이야기</h3><p class="muted">${REVIEW_SAMPLE.asof} 네이버 예약의 최근 관람평 ${REVIEW_SAMPLE.plays[s.title]}건을 읽고 세었습니다.</p><ul>${rows.map(([k, n]) => `<li><span>${esc(k)}</span><b>${n}건</b></li>`).join('')}</ul></div>`;
+}
+
 // ── 공연 상세 ──
 export function showPage(u, s, posts) {
   const v = venueOf(s);
@@ -78,6 +85,7 @@ export function showPage(u, s, posts) {
     <p class="synopsis">${esc(s.synopsis)}</p>
   </div>
   <div class="points">${s.points.map(([t, d]) => `<div class="point reveal"><b>${esc(t)}</b><span>${esc(d)}</span></div>`).join('')}</div>
+  ${FIT[s.slug] ? `<h2 class="h2 fit-h">${esc(s.title)}, 이런 분께 맞습니다</h2><dl class="fit">${FIT[s.slug].map(([t, d]) => `<div><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl>` : ''}
 </div></section>
 ${im.gallery.length ? `<section class="sec-tight sec-soft" id="stage"><div class="wrap">
   <div class="sec-head" style="margin-bottom:24px"><div><p class="eyebrow">Stage</p><h2 class="h2" style="font-size:clamp(24px,3vw,34px)">무대 사진</h2></div><span class="muted">사진을 누르면 크게 볼 수 있습니다</span></div>
@@ -95,13 +103,14 @@ ${s.rating ? `<section class="sec-tight sec-soft" id="reviews"><div class="wrap"
     ${s.voted.length ? `<div class="kw" style="margin:18px 0 0">${s.voted.map(([k, n]) => `<span>“${esc(k)}” <b>${n}</b></span>`).join('')}</div>` : ''}</div>
     <div class="rv-list">${s.reviews.map(r => reviewCard(s, r)).join('')}</div>
   </div>
+  ${topics(s)}
   <p class="muted" style="font-size:13.5px;margin-top:16px">후기는 네이버 예약에 공개된 관람평을 맞춤법 수정 없이 옮겼고, 작성자 이름은 일부 가렸습니다. 낮은 점수의 후기도 함께 싣습니다.</p>
 </div></section>` : ''}
 <section class="sec-tight" id="price"><div class="wrap two-col">
   <div><p class="eyebrow">Tickets</p><h2 class="h2" style="font-size:clamp(24px,3vw,34px)">가격과 회차</h2><p class="lead" style="font-size:15.5px">${ASOF_LABEL} 네이버 예약 기준입니다. 할인 권종은 현장에서 증빙을 확인합니다.</p>
     <div class="price-list">${s.prices.map(p => `<div class="price-row"><span>${esc(p.name)}${p.note ? `<br><small class="muted">${esc(p.note)}</small>` : ''}</span><span>${p.normal > p.price ? `<s>${won(p.normal)}</s>` : ''}<b>${won(p.price)}</b></span></div>`).join('')}</div>
   </div>
-  <div><h3 style="font-size:20px;margin:6px 0 14px">공연 회차</h3><div class="tbl-scroll"><table class="cmp"><tbody>${s.schedule.map(([d, t]) => `<tr><th scope="row">${d}</th><td>${t}</td></tr>`).join('')}</tbody></table></div><p class="muted" style="font-size:14px;margin-top:12px">${esc(s.scheduleNote)}</p>
+  <div><h3 style="font-size:20px;margin:6px 0 14px">공연 회차</h3><div class="tbl-scroll"><table class="cmp"><thead><tr><th>요일</th><th>시작 → 끝나는 시각</th></tr></thead><tbody>${endTimes(s).map(([d, ts], i) => `<tr><th scope="row">${d}</th><td>${ts.map(([a, b], n) => `<span class="se">${/\d부/.test(s.schedule[i][1]) ? `${n + 1}부 ` : ''}${a} → ${b}</span>`).join('')}${(s.schedule[i][1].match(/\((.+?)\)/) || [, ''])[1]}</td></tr>`).join('')}</tbody></table></div><p class="muted" style="font-size:14px;margin-top:12px">끝나는 시각은 공연 시간 ${s.runtime}분을 더한 값입니다. ${esc(s.scheduleNote)}</p>
     <div class="sh-cta" style="margin-top:18px"><a class="btn btn-pink" href="${s.booking.url}" target="_blank" rel="noopener" data-book="${esc(s.title)}">${ico('ticket')}날짜·회차 골라 예매</a>${s.booking.phone ? `<a class="btn btn-line" href="tel:${s.booking.phone.replace(/-/g, '')}">${ico('phone')}${s.booking.phone}</a>` : ''}</div>
     ${s.booking.operator ? `<p class="muted" style="font-size:13.5px;margin-top:10px">네이버 예약 운영 사업자: ${esc(s.booking.operator)}</p>` : ''}
     ${s.instagram ? `<p style="margin-top:10px"><a class="btn btn-line btn-s" href="${s.instagram}" target="_blank" rel="noopener">인스타그램 @drag_in_hyehwa${ico('ext')}</a></p>` : ''}
