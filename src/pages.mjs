@@ -104,7 +104,7 @@ ${s.rating ? `<section class="sec-tight sec-soft" id="reviews"><div class="wrap"
     <div class="rv-list">${s.reviews.map(r => reviewCard(s, r)).join('')}</div>
   </div>
   ${topics(s)}
-  <p class="muted" style="font-size:13.5px;margin-top:16px">후기는 네이버 예약에 공개된 관람평을 맞춤법 수정 없이 옮겼고, 작성자 이름은 일부 가렸습니다. 낮은 점수의 후기도 함께 싣습니다.</p>
+  <p class="muted" style="font-size:13.5px;margin-top:16px">후기는 네이버 예약에 공개된 관람평을 맞춤법 수정 없이 옮겼고, 작성자 이름은 일부 가렸습니다. 전체 후기는 네이버 예약에서 볼 수 있습니다.</p>
 </div></section>` : ''}
 <section class="sec-tight" id="price"><div class="wrap two-col">
   <div><p class="eyebrow">Tickets</p><h2 class="h2" style="font-size:clamp(24px,3vw,34px)">가격과 회차</h2><p class="lead" style="font-size:15.5px">${ASOF_LABEL} 네이버 예약 기준입니다. 할인 권종은 현장에서 증빙을 확인합니다.</p>
