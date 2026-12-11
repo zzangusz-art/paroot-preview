@@ -135,8 +135,11 @@ ${lightbox}`;
 }
 
 // ── 회사 소개 ──
-export function about(u) {
-  return `${pageHd(u, { crumb: [['홈', ''], ['파릇 소개', 'about/']], eyebrow: 'About', title: '삶의 이유는<br>즐거움이다.', lead: '주식회사 파릇(PAROOT)은 서울 대학로에서 연극과 어린이 뮤지컬을 제작·기획·운영하는 공연 제작사입니다.' })}
+// 회사 소개 아래에 거는 브랜드 글(공개된 것만)
+const BRAND_POSTS = ['paroot-company', 'paroot-homepage', 'paroot-plays', 'paroot-booking', 'paroot-venues', 'paroot-history', 'paroot-press', 'paroot-reviews', 'paroot-new-2026', 'daehakro-audition'];
+export function about(u, posts = []) {
+  const brand = BRAND_POSTS.map(s => posts.find(p => p.slug === s)).filter(Boolean);
+  return `${pageHd(u, { crumb: [['홈', ''], ['파릇 소개', 'about/']], eyebrow: 'About', title: '주식회사 파릇', lead: '삶의 이유는 즐거움이다. 주식회사 파릇(PAROOT)은 서울 대학로에서 연극과 어린이 뮤지컬을 제작·기획·운영하는 공연 제작사입니다.' })}
 <section class="sec-tight"><div class="wrap two-col">
   <div><p class="eyebrow">Performance Group Paroot</p><h2 class="h2" style="font-size:clamp(26px,3.4vw,40px)">대학로 공연의 중심에서<br>관객의 저녁을 만듭니다</h2></div>
   <div class="prose" style="font-size:17px">
@@ -152,6 +155,11 @@ export function about(u) {
     <div class="fact"><b>${totalReviews().toLocaleString('ko-KR')}<small>건</small></b><span>네이버 예약 관람평 합계</span></div>
     <div class="fact"><b>3<small>년 연속</small></b><span>「한뼘사이」 올해의 우수브랜드 대상 공연·연극 부문 1위</span></div>
   </div>
+</div></section>
+<section class="sec-tight"><div class="wrap">
+  <div class="sec-head" style="margin-bottom:24px"><div><p class="eyebrow">Now Playing</p><h2 class="h2" style="font-size:clamp(24px,3vw,34px)">파릇이 지금 대학로에서<br>공연하는 작품</h2></div><a class="btn btn-line" href="${u('shows/')}">회차·가격 비교${ico('arrow')}</a></div>
+  <div class="tbl-scroll tbl-cards"><table class="cmp cmp-wide"><thead><tr><th>작품</th><th>분류</th><th>공연장</th><th>관람 시간</th><th>관람 연령</th></tr></thead><tbody>${SHOWS.map(s => { const v = venueOf(s); return `<tr><th scope="row"><a href="${u(`shows/${s.slug}/`)}">${esc(s.title)}</a></th><td data-label="분류"><span>${esc(s.kind)} · ${esc(s.genre)}</span></td><td data-label="공연장"><span>${esc(v.name)}<br><small class="muted">혜화역 ${v.exit}번 출구</small></span></td><td data-label="관람 시간"><span>${s.runtime}분</span></td><td data-label="관람 연령"><span>${esc(s.age)}</span></td></tr>`; }).join('')}</tbody></table></div>
+  <p class="muted" style="font-size:13.5px;margin-top:12px">예매는 작품별 네이버 예약에서 받습니다. 공연장은 모두 혜화역에서 걸어서 5분 이내입니다.</p>
 </div></section>
 <section class="sec">${'<div class="wrap">' + historyBlock() + '</div>'}</section>
 <section class="sec sec-dark"><div class="wrap">
@@ -177,7 +185,8 @@ export function about(u) {
     <tr><th scope="row">공연·제휴 문의</th><td><a href="mailto:${SITE.email}">${SITE.email}</a></td></tr><tr><th scope="row">오디션</th><td><a href="mailto:${SITE.audition}">${SITE.audition}</a></td></tr>
   </tbody></table></div>
 </div></section>
-<section class="sec-tight"><div class="wrap"><h2 class="h2" style="font-size:clamp(22px,2.6vw,30px);margin:0 0 18px">파릇에 대해 자주 묻는 질문</h2>${faqAcc(FAQ.filter(f => f.pages.includes('about')), 'abfaq', { open: 1 })}</div></section>
+<section class="sec-tight"><div class="wrap"><h2 class="h2" style="font-size:clamp(22px,2.6vw,30px);margin:0 0 18px">주식회사 파릇에 대해 자주 묻는 질문</h2>${faqAcc(FAQ.filter(f => f.pages.includes('about')), 'abfaq', { open: 1 })}</div></section>
+${brand.length ? `<section class="sec-tight sec-soft"><div class="wrap"><h2 class="h2" style="font-size:clamp(22px,2.6vw,30px);margin:0 0 18px">파릇을 더 알아보는 글</h2>${textLinks(u, brand)}</div></section>` : ''}
 ${ctaBand(u)}
 ${lightbox}`;
 }
@@ -205,7 +214,7 @@ export function visit(u) {
 
 // ── 소식 ──
 export function news(u) {
-  return `${pageHd(u, { crumb: [['홈', ''], ['보도', 'news/']], eyebrow: 'Press', title: '언론 보도', lead: '언론에 소개된 파릇 공연 이야기입니다. 할인·이벤트와 배우 오디션 공지는 공지사항·이벤트에 있습니다.' })}
+  return `${pageHd(u, { crumb: [['홈', ''], ['보도', 'news/']], eyebrow: 'Press', title: '파릇 언론 보도', lead: '언론에 소개된 파릇 공연 이야기입니다. 할인·이벤트와 배우 오디션 공지는 공지사항·이벤트에 있습니다.' })}
 <section class="sec-tight"><div class="wrap">
   <h2 class="sr-only">언론 보도 기사</h2>
   <div class="press-grid press-lt">${PRESS.map(p => pressCard(u, p)).join('')}</div><p class="muted" style="font-size:13.5px;margin-top:14px">날짜는 기존 파릇 홈페이지 뉴스 게시판에 올린 날짜입니다.</p>
@@ -233,7 +242,7 @@ ${ctaBand(u)}`;
 // ── 문의 ──
 export function contact(u) {
   const showOpts = SHOWS.map(s => `<option>${esc(s.title)}</option>`).join('');
-  return `${pageHd(u, { crumb: [['홈', ''], ['문의', 'contact/']], eyebrow: 'Contact', title: '공연·제휴·단체 관람 문의', lead: '주식회사 파릇은 공연과 관련한 다양한 제휴 제안에 열려 있습니다. 양식에 상관없이 연락 주시면 확인 후 담당 부서에서 연락드립니다.' })}
+  return `${pageHd(u, { crumb: [['홈', ''], ['문의', 'contact/']], eyebrow: 'Contact', title: '파릇 공연·제휴·단체 관람 문의', lead: '주식회사 파릇은 공연과 관련한 다양한 제휴 제안에 열려 있습니다. 양식에 상관없이 연락 주시면 확인 후 담당 부서에서 연락드립니다.' })}
 <section class="sec-tight"><div class="wrap">
   <div class="contact-cards">
     <div class="cc reveal"><span class="tag tag-pink">공연·제휴</span><h2 style="font-size:20px">공연 기획·마케팅 제휴</h2><p>기업·학교 초청 공연, 공연 기획, 마케팅 제휴 제안</p><span class="mail">${SITE.email}</span><button class="btn btn-line btn-s" type="button" data-copy="${SITE.email}" data-copy-msg="문의 메일 주소를 복사했습니다">${ico('copy')}주소 복사</button></div>

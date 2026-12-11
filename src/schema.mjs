@@ -16,7 +16,8 @@ export function organization() {
     '@type': ['Organization', 'PerformingGroup'],
     '@id': ORG_ID(),
     name: SITE.name,
-    alternateName: [SITE.brand, '파릇', SITE.nameEn, SITE.en, '(주)파릇'],
+    legalName: SITE.name,
+    alternateName: [SITE.brand, '(주)파릇', SITE.nameEn, SITE.en],
     slogan: SITE.tagline,
     description: '주식회사 파릇은 서울 대학로(혜화)에서 연극과 어린이 뮤지컬을 제작·기획·운영하는 공연 제작사입니다. 2016년 어린이뮤지컬 기획으로 시작해 2017년부터 연극 「한뼘사이」를 오픈런으로 공연하고 있습니다.',
     url: SITE.url,
@@ -41,8 +42,11 @@ export function organization() {
   };
 }
 
+// 네이버 「연관채널」 형식: 상호·주소·공식 채널만 담은 Organization 하나(@graph 밖). 홈에만 넣는다(2026-12-11).
+export const channelOrg = () => ({ '@context': 'https://schema.org', '@type': 'Organization', name: SITE.name, url: SITE.url, sameAs: [SITE.channels.blog.url, SITE.channels.store.url] });
+
 export function website() {
-  return { '@type': 'WebSite', '@id': SITE_ID(), url: SITE.url, name: SITE.name, alternateName: SITE.brand, inLanguage: 'ko-KR', publisher: { '@id': ORG_ID() } };
+  return { '@type': 'WebSite', '@id': SITE_ID(), url: SITE.url, name: SITE.name, alternateName: [SITE.brand, '(주)파릇', SITE.nameEn], inLanguage: 'ko-KR', publisher: { '@id': ORG_ID() } };
 }
 
 export function webpage({ url, title, description, type = 'WebPage', modified = ASOF, image }) {

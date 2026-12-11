@@ -498,7 +498,7 @@ html:not(.js) #postMore { display: none; }
 .blog-filter { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 32px; }
 .more-wrap { text-align: center; margin-top: 44px; }
 /* 주제별 대표 글(홈·가이드 목록)과 글자 링크 목록 */
-.hubs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(16px, 2vw, 28px); }
+.hubs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(16px, 2vw, 28px); }
 .hub { padding: 22px 22px 14px; background: #fff; border: 1px solid var(--line); border-radius: var(--r); }
 .hub b { display: block; font-size: 17px; letter-spacing: -.02em; margin-bottom: 8px; }
 .hub ul, .more-links { list-style: none; margin: 0; padding: 0; }
@@ -509,6 +509,7 @@ html:not(.js) #postMore { display: none; }
 .more-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; margin-top: 24px; }
 .hub-new + .more-links { margin-top: 0; }
 .more-links a { display: block; min-height: 44px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 15.5px; line-height: 1.5; }
+@media (max-width: 1100px) { .hubs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 960px) { .hubs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .hubs, .more-links { grid-template-columns: minmax(0, 1fr); } .hub ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; } }
 /* 글 첫머리 「한눈에 보기」 */

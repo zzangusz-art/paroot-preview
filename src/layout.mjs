@@ -46,7 +46,7 @@ const NAV = [
 function header(u, section) {
   const cur = h => (section && h === section ? ' aria-current="page"' : '');
   return `<header id="hd"><div class="wrap">
-  <a class="logo" href="${u('')}" aria-label="${SITE.name} 홈"><img class="lg-c" src="${u('assets/img/brand/logo-h.png')}" alt="${SITE.brand} PAROOT" width="320" height="57"><img class="lg-w" src="${u('assets/img/brand/logo-h-white.png')}" alt="" width="320" height="57"></a>
+  <a class="logo" href="${u('')}" aria-label="${SITE.name} 홈"><img class="lg-c" src="${u('assets/img/brand/logo-h.png')}" alt="${SITE.name} PAROOT" width="320" height="57"><img class="lg-w" src="${u('assets/img/brand/logo-h-white.png')}" alt="" width="320" height="57"></a>
   <nav aria-label="주 메뉴"><ul class="gnb">${NAV.map(n => n.sub
     ? `<li class="has-sub"><button class="nav-sub-btn" type="button" aria-expanded="false" aria-controls="sub-${n.href.replace(/\W/g, '')}"${section === n.href ? ' aria-current="page"' : ''}>${n.label}${ico('chev')}</button><div class="sub" id="sub-${n.href.replace(/\W/g, '')}">${n.sub.map(([h, t, d]) => `<a href="${u(h)}">${esc(t)}<small>${esc(d)}</small></a>`).join('')}</div></li>`
     : `<li><a href="${u(n.href)}"${cur(n.href)}>${n.label}</a></li>`).join('')}</ul></nav>
@@ -91,7 +91,7 @@ function modals() {
 function footer(u) {
   return `<footer class="ft"><div class="wrap">
   <div class="ft-top">
-    <div class="ft-brand"><img src="${u('assets/img/brand/logo-h-white.png')}" alt="${SITE.brand} PAROOT" width="320" height="57" loading="lazy"><p>${esc(SITE.en)}<br>${esc(SITE.tagline)} ${esc(SITE.intro)}</p></div>
+    <div class="ft-brand"><img src="${u('assets/img/brand/logo-h-white.png')}" alt="${SITE.name} PAROOT" width="320" height="57" loading="lazy"><p>${esc(SITE.en)}<br>${esc(SITE.tagline)} ${esc(SITE.intro)}</p></div>
     <div class="ft-links">
       <div><b>공연</b><ul>${SHOWS.map(s => `<li><a href="${u(`shows/${s.slug}/`)}">${esc(s.title)}</a></li>`).join('')}</ul></div>
       <div><b>파릇</b><ul><li><a href="${u('about/')}">회사 소개·연혁</a></li><li><a href="${u('notice/')}">공지사항·이벤트</a></li><li><a href="${u('news/')}">언론 보도</a></li><li><a href="${u('visit/')}">공연장 오시는 길</a></li><li><a href="${u('faq/')}">자주 묻는 질문</a></li><li><a href="${u('blog/')}">대학로 연극 가이드</a></li></ul></div>
@@ -144,7 +144,7 @@ ${published ? `<meta property="article:published_time" content="${published}T09:
 <link rel="icon" href="${u('favicon.ico')}" sizes="any">
 <link rel="icon" href="${u('assets/img/brand/favicon-96.png')}" type="image/png" sizes="96x96">
 <link rel="apple-touch-icon" href="${u('assets/img/brand/apple-touch-icon.png')}">
-<link rel="alternate" type="application/rss+xml" title="파릇 대학로 연극 가이드" href="${SITE.url}blog/feed.xml">
+<link rel="alternate" type="application/rss+xml" title="주식회사 파릇 대학로 연극 가이드" href="${SITE.url}blog/feed.xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap">

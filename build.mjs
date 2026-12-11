@@ -16,7 +16,7 @@ const OUT = path.resolve(ROOT, opt('--out') || 'dist');
 
 const D = await import('./src/data.mjs');
 const { SITE, SHOWS, FAQ, VENUES, HISTORY, AWARDS, PRESS, BLOG_CATEGORIES, KEYWORDS, CORE_KEYWORDS, rankedPlays, ASOF, ASOF_LABEL, SHOWS_UPDATED, venueOf, priceFrom, totalReviews, avgRating, TOUR_CITIES, NOTICES, TODAY, noticeStatus, noticePeriod, sortedNotices } = D;
-const { makeUrl, pageUrl, esc, won } = await import('./src/lib.mjs');
+const { makeUrl, pageUrl, esc, won, jsonld } = await import('./src/lib.mjs');
 const S = await import('./src/schema.mjs');
 const { page } = await import('./src/layout.mjs');
 const { loadNaverBlog, freshPosts } = await import('./tools/naver_blog.mjs');
@@ -43,10 +43,10 @@ const write = (rel, html) => { const f = path.join(OUT, rel); fs.mkdirSync(path.
 const pages = []; // sitemap용 {out, mod, pri}
 const agency = !PREVIEW && SITE.agencyScript ? `<script src="${SITE.agencyScript}" async></script>` : '';
 
-function emit({ out, title, description, body, schema, section, ogImage, ogType, published, mod = ASOF, pri = '0.7', bodyClass = '', keywords = [], coreKeywords = true }) {
+function emit({ out, title, description, body, schema, section, ogImage, ogType, published, mod = ASOF, pri = '0.7', bodyClass = '', keywords = [], coreKeywords = true, head = '' }) {
   const u = makeUrl(out);
   const url = pageUrl(out);
-  const html = page({ title, description, url, schema, section, ogImage, ogType, published, v: V, noindex: !!PREVIEW, bodyClass, extraScripts: agency, keywords: coreKeywords ? [...new Set([...keywords, ...CORE_KEYWORDS, ...SHOWS.map(s => s.title)])] : keywords }, u, body(u));
+  const html = page({ title, description, url, schema, section, ogImage, ogType, published, v: V, noindex: !!PREVIEW, bodyClass, head, extraScripts: agency, keywords: coreKeywords ? [...new Set([...keywords, ...CORE_KEYWORDS, ...SHOWS.map(s => s.title)])] : keywords }, u, body(u));
   write(out, html);
   pages.push({ out, mod, pri });
 }
@@ -100,10 +100,10 @@ const naverPosts = freshPosts(await loadNaverBlog(ROOT, SITE.channels.blog.rss),
 // ── 홈 ──
 {
   const out = 'index.html', url = pageUrl(out);
-  const t = '파릇 | 대학로 연극 순위·혜화 연극 공연추천, 혜화역 연극·서울 연극 예매';
-  const d = `서울 대학로·혜화역 연극 공연추천은 파릇. ${ALL_SHOWS}의 관람평 순위·가격·회차를 비교하고 바로 연극 예매하세요.`;
+  const t = SITE.name; // 네이버 「파릇」「주식회사 파릇」 검색에 홈이 걸리도록 상호만 쓴다(2026-12-11 요청). 대학로 연극 순위·추천은 shows/ 가 맡는다
+  const d = `주식회사 파릇(PAROOT) 공식 홈페이지. 서울 대학로(혜화)에서 ${ALL_SHOWS}를 공연하는 공연 제작사 파릇의 작품·회차·가격·연극 예매를 안내합니다.`;
   emit({ out, pri: '1.0', mod: lastPost > ASOF ? lastPost : ASOF, bodyClass: 'home', title: t, description: d,
-    keywords: ['대학로 연극 추천', '혜화 연극 추천'],
+    keywords: ['주식회사 파릇', '(주)파릇', '파릇 홈페이지', '파릇 공식 홈페이지', '대학로 연극 추천', '혜화 연극 추천'], head: jsonld(S.channelOrg()),
     schema: S.graph(S.organization(), S.website(), S.webpage({ url, title: t, description: d }), S.showList(url), S.faqPage(FAQ.filter(f => f.pages.includes('home')), url)),
     body: u => homeBody(u, posts, naverPosts) });
 }
@@ -111,7 +111,7 @@ const naverPosts = freshPosts(await loadNaverBlog(ROOT, SITE.channels.blog.rss),
 // ── 공연 ──
 {
   const out = 'shows/index.html', url = pageUrl(out);
-  const t = '대학로 연극 순위·공연추천, 연극 예매 가격 비교 | 파릇';
+  const t = '대학로 연극 순위·공연추천, 연극 예매 가격 비교 | 주식회사 파릇';
   const d = `${ALL_SHOWS}까지 파릇 공연 ${SHOWS.length}편의 관람평 순위·공연장·시간·가격을 비교하고 바로 연극 예매하세요. 서울 혜화역 연극 공연추천(${ASOF_LABEL} 기준).`;
   emit({ out, section: 'shows/', pri: '0.9', mod: SHOWS_MOD, title: t, description: d, keywords: ['대학로 연극 추천', '혜화 연극 추천', '대학로 공연', '대학로 어린이 뮤지컬'],
     schema: S.graph(S.organization(), S.website(), S.webpage({ url, title: t, description: d, type: 'CollectionPage' }), S.showList(url), bc([['홈', ''], ['공연', 'shows/']])),
@@ -132,31 +132,31 @@ for (const s of SHOWS) {
 
 // ── 안내 페이지 ──
 const info = [
-  { out: 'about/index.html', name: '파릇 소개', render: P.about, pri: '0.7', type: 'AboutPage',
-    title: '파릇 소개·연혁 — 대학로 연극 제작사 주식회사 파릇', description: `주식회사 파릇은 2016년 어린이 뮤지컬 기획으로 시작해 ${ALL_SHOWS}를 선보이는 서울 대학로 연극 제작사입니다. 연혁·수상·회사 정보.`, extra: () => [S.historyPage()], faq: 'about' },
+  { out: 'about/index.html', name: '파릇 소개', render: P.about, pri: '0.9', mod: '2026-12-11', type: 'AboutPage',
+    title: '주식회사 파릇 회사소개·연혁 | 대학로 공연 제작사 파릇(PAROOT)', description: `주식회사 파릇은 2016년 어린이 뮤지컬 기획으로 시작해 ${ALL_SHOWS}를 공연하는 서울 대학로 공연 제작사입니다. 파릇의 작품, 연혁과 수상, 주소와 연락처를 한곳에서 확인하세요.`, keywords: ['주식회사 파릇', '(주)파릇', '파릇 회사소개', '파릇 연혁'], extra: () => [S.historyPage()], faq: 'about' },
   { out: 'visit/index.html', name: '오시는 길', render: P.visit, pri: '0.8',
-    title: '혜화역 연극 공연장 오시는 길(출구별) | 대학로 파릇', description: '혜화역 연극 공연장 안내. 라온아트홀(한뼘사이)·제나아트홀(사내연애 보고서)·라온씨어터(플러팅·늑대숲 또옹돼지 원정대)는 2번 출구, 서연아트홀(수상한 룸메이트·피노키오야 노올자)은 4번 출구, 뮤지컬펍 커튼콜(드랙인혜화)은 1번 출구에서 걸어서 5분 이내입니다.',
+    title: '혜화역 연극 공연장 오시는 길(출구별) | 주식회사 파릇', description: '혜화역 연극 공연장 안내. 라온아트홀(한뼘사이)·제나아트홀(사내연애 보고서)·라온씨어터(플러팅·늑대숲 또옹돼지 원정대)는 2번 출구, 서연아트홀(수상한 룸메이트·피노키오야 노올자)은 4번 출구, 뮤지컬펍 커튼콜(드랙인혜화)은 1번 출구에서 걸어서 5분 이내입니다.',
     extra: () => VENUES.map(v => ({ '@type': 'PerformingArtsTheater', name: v.name, address: { '@type': 'PostalAddress', streetAddress: v.addr.replace(/^서울 종로구 /, ''), addressLocality: '종로구', addressRegion: '서울특별시', addressCountry: 'KR' }, geo: { '@type': 'GeoCoordinates', latitude: v.lat, longitude: v.lng } })), faq: 'visit' },
   { out: 'notice/index.html', name: '공지사항·이벤트', render: P.notice, pri: '0.7',
-    title: '대학로 연극 할인·이벤트·연극 예매 공지 | 파릇', description: '대학로 연극 한뼘사이·사내연애 보고서·플러팅·수상한 룸메이트의 수험생·군인 할인, 리뷰·재관람 이벤트, 연극 예매·단체 관람 공지와 배우 오디션 공고를 모았습니다.',
+    title: '대학로 연극 할인·이벤트·연극 예매 공지 | 주식회사 파릇', description: '대학로 연극 한뼘사이·사내연애 보고서·플러팅·수상한 룸메이트의 수험생·군인 할인, 리뷰·재관람 이벤트, 연극 예매·단체 관람 공지와 배우 오디션 공고를 모았습니다.',
     extra: () => [{ '@type': 'ItemList', name: '파릇 공지사항·이벤트', itemListElement: sortedNotices().map((n, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE.url}notice/#${n.id}`, name: n.title.replace(/[「」]/g, '') })) }] },
   { out: 'news/index.html', name: '보도', render: P.news, pri: '0.5',
-    title: '언론 보도 — 대학로 연극 제작사 파릇', description: '대학로 연극 한뼘사이·사내연애 보고서·수상한 룸메이트(구 비누향기)의 캐스팅과 수상 등 언론에 소개된 파릇 공연 이야기를 모았습니다.' },
+    title: '주식회사 파릇 언론 보도 | 대학로 연극 제작사 파릇', description: '주식회사 파릇이 만드는 대학로 연극 한뼘사이·사내연애 보고서·수상한 룸메이트(구 비누향기)의 캐스팅과 수상 등 언론에 소개된 이야기를 모았습니다.' },
   { out: 'contact/index.html', name: '문의', render: P.contact, pri: '0.6', type: 'ContactPage',
-    title: '대학로 연극 단체 관람·초청 공연·제휴 문의 | 파릇', description: `한뼘사이·사내연애 보고서·플러팅·수상한 룸메이트 등 대학로 연극 20인 이상 단체 관람, 기업·학교 초청 공연, 제휴는 ${SITE.email}, 대표전화 ${SITE.phone}. 배우 오디션은 ${SITE.audition}.`, faq: 'contact' },
+    title: '주식회사 파릇 문의 | 대학로 연극 단체 관람·초청 공연·제휴', description: `주식회사 파릇 문의처. 한뼘사이·사내연애 보고서·플러팅·수상한 룸메이트 등 대학로 연극 20인 이상 단체 관람, 기업·학교 초청 공연, 제휴는 ${SITE.email}, 대표전화 ${SITE.phone}. 배우 오디션은 ${SITE.audition}.`, faq: 'contact' },
   { out: 'faq/index.html', name: '자주 묻는 질문', render: P.faqPage, pri: '0.8',
-    title: '대학로 연극 순위·연극 예매 자주 묻는 질문 | 파릇', description: '대학로 연극 고르는 법과 순위, 연극 예매·당일 취소, 혜화역에서 공연장까지, 주차, 좌석까지 한뼘사이·사내연애 보고서·플러팅·수상한 룸메이트 등 파릇 공연 기준으로 답합니다.', faq: 'all' },
+    title: '대학로 연극 순위·연극 예매 자주 묻는 질문 | 주식회사 파릇', description: '대학로 연극 고르는 법과 순위, 연극 예매·당일 취소, 혜화역에서 공연장까지, 주차, 좌석까지 한뼘사이·사내연애 보고서·플러팅·수상한 룸메이트 등 파릇 공연 기준으로 답합니다.', faq: 'all' },
 ];
 for (const it of info) {
   const url = pageUrl(it.out);
   const faqs = it.faq === 'all' ? [...FAQ, ...SHOWS.flatMap(s => s.faq)] : it.faq ? FAQ.filter(f => f.pages.includes(it.faq)) : [];
-  emit({ out: it.out, section: it.out.split('/')[0] + '/', pri: it.pri, ...(it.faq === 'all' ? { mod: SHOWS_MOD } : {}), title: it.title, description: it.description,
+  emit({ out: it.out, section: it.out.split('/')[0] + '/', pri: it.pri, ...(it.keywords ? { keywords: it.keywords } : {}), ...(it.mod ? { mod: it.mod } : it.faq === 'all' ? { mod: SHOWS_MOD } : {}), title: it.title, description: it.description,
     schema: S.graph(S.organization(), S.website(), S.webpage({ url, title: it.title, description: it.description, type: it.type }), bc([['홈', ''], [it.name, it.out.replace('index.html', '')]]), S.faqPage(faqs, url), ...(it.extra ? it.extra() : [])),
-    body: u => it.render(u) });
+    body: u => it.render(u, posts) });
 }
 {
   const out = 'privacy/index.html', url = pageUrl(out);
-  emit({ out, pri: '0.2', coreKeywords: false, title: '개인정보 처리 안내 | 파릇', description: '주식회사 파릇 홈페이지의 개인정보 처리 안내입니다.', schema: S.graph(S.website(), S.webpage({ url, title: '개인정보 처리 안내', description: '파릇 개인정보 처리 안내' })), body: u => P.privacy(u) });
+  emit({ out, pri: '0.2', coreKeywords: false, title: '개인정보 처리 안내 | 주식회사 파릇', description: '주식회사 파릇 홈페이지의 개인정보 처리 안내입니다.', schema: S.graph(S.website(), S.webpage({ url, title: '개인정보 처리 안내', description: '파릇 개인정보 처리 안내' })), body: u => P.privacy(u) });
 }
 
 // ── 블로그 ──
@@ -183,7 +183,7 @@ for (const p of posts) {
   const items = posts.slice(0, 30).map(p => `<item><title>${esc(p.title)}</title><link>${SITE.url}blog/${p.slug}/</link><guid isPermaLink="true">${SITE.url}blog/${p.slug}/</guid><pubDate>${pub(p)}</pubDate><category>${esc(p.category)}</category><description>${esc(p.description)}</description></item>`).join('\n');
   // 채널 날짜는 가장 최근 글 기준(빌드 시각을 쓰면 매시 재빌드 때마다 피드가 바뀐 것처럼 보임). 네이버 서치어드바이저 RSS 제출 호환
   const last = posts.length ? `<pubDate>${pub(posts[0])}</pubDate><lastBuildDate>${pub(posts[0])}</lastBuildDate>` : '';
-  write('blog/feed.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>파릇 대학로 연극 가이드</title><link>${SITE.url}blog/</link><atom:link href="${SITE.url}blog/feed.xml" rel="self" type="application/rss+xml"/><description>대학로·혜화 연극 관람 가이드</description><language>ko</language>${last}\n${items}\n</channel></rss>\n`);
+  write('blog/feed.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>주식회사 파릇 대학로 연극 가이드</title><link>${SITE.url}blog/</link><atom:link href="${SITE.url}blog/feed.xml" rel="self" type="application/rss+xml"/><description>대학로·혜화 연극 관람 가이드</description><language>ko</language>${last}\n${items}\n</channel></rss>\n`);
 }
 
 // ── 404 (어느 경로에서나 열리므로 절대 주소) ──

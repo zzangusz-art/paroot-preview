@@ -57,7 +57,7 @@ const NB = id => `https://booking.naver.com/booking/12/bizes/${id}`;
 // 공연(이 순서가 사이트 전체 노출 순서). cat: play 연극 / kids 어린이 뮤지컬 / show 쇼
 // audience: couple 연인 · friends 친구 · family 부모님·가족 · kids 아이 · solo 혼자 · night 늦은 밤
 // 전 페이지 공통 검색어(메타 keywords). 제목·설명은 페이지마다 따로 쓴다.
-export const CORE_KEYWORDS = ['파릇', '대학로 연극', '혜화 연극', '대학로 연극 순위', '서울 연극', '혜화역 연극', '공연추천', '연극 예매'];
+export const CORE_KEYWORDS = ['파릇', '주식회사 파릇', '대학로 연극', '혜화 연극', '대학로 연극 순위', '서울 연극', '혜화역 연극', '공연추천', '연극 예매'];
 
 export const SHOWS = [
   {
@@ -478,9 +478,10 @@ export const FAQ = [
   { pages: ['faq', 'contact'], q: '단체 관람을 하고 싶어요.', a: '20인 이상 단체는 대표전화 070-8952-2151 또는 contact@paroot.kr로 날짜와 인원을 알려 주세요. 일부 회차는 단체 전관 예약으로 운영된 적이 있습니다.' },
   { pages: ['faq', 'contact', 'about'], q: '기업·학교 초청 공연도 가능한가요?', a: '<한뼘사이>는 삼성전자, 포항 POSCO, 건양대학교, 광양제철소 등에서 초청 공연을 했습니다. 공연 기획·제휴 제안은 contact@paroot.kr로 보내 주시면 담당 부서에서 연락드립니다.' },
   { pages: ['faq', 'contact'], q: '배우 오디션은 어떻게 지원하나요?', a: '작품별 오디션은 홈페이지 공지사항·이벤트 게시판의 오디션 분류에 공지합니다. 프로필과 포트폴리오, 사진 등 본인을 알릴 수 있는 자료를 audition@paroot.kr로 보내 주세요.' },
-  { pages: ['faq', 'about'], q: '파릇은 어떤 회사인가요?', a: '주식회사 파릇은 2016년 어린이뮤지컬 <성냥팔이 소녀> 기획으로 시작한 대학로 공연 제작사입니다. 연극 <한뼘사이>, <사내연애 보고서>, <플러팅>, <비누향기>(현 수상한 룸메이트)와 어린이뮤지컬 <늑대숲 또옹돼지 원정대>, <피노키오야 노올자>, 드랙 쇼 <드랙인혜화>를 제작·기획·운영합니다.' },
+  { pages: ['home', 'faq', 'about'], q: '주식회사 파릇은 어떤 회사인가요?', a: '주식회사 파릇은 2016년 어린이뮤지컬 <성냥팔이 소녀> 기획으로 시작한 대학로 공연 제작사입니다. 연극 <한뼘사이>, <사내연애 보고서>, <플러팅>, <비누향기>(현 수상한 룸메이트)와 어린이뮤지컬 <늑대숲 또옹돼지 원정대>, <피노키오야 노올자>, 드랙 쇼 <드랙인혜화>를 제작·기획·운영합니다.' },
   // 브랜드 질문(2026-11-19): AI 답변이 옛 작품명·옛 메일 주소를 안내하던 것을 바로잡는 문답
   { pages: ['home', 'faq', 'about'], q: '파릇에서 지금 공연 중인 작품은 무엇인가요?', a: '모두 7편입니다. 연극 <한뼘사이>(라온아트홀), <사내연애 보고서>(제나아트홀), <플러팅>(라온씨어터), <수상한 룸메이트>(서연아트홀, 옛 이름 비누향기), 드랙 쇼 <드랙인혜화>(뮤지컬펍 커튼콜), 어린이 뮤지컬 <늑대숲 또옹돼지 원정대>(라온씨어터)와 <피노키오야 노올자>(서연아트홀)입니다. 공연장은 모두 혜화역에서 걸어갈 수 있습니다.' },
+  { pages: ['home', 'faq', 'about'], q: '파릇 공식 홈페이지 주소는 무엇인가요?', a: '주식회사 파릇의 공식 홈페이지는 parootent.kr입니다. 작품별 회차와 가격, 공지·이벤트, 배우 오디션 공고, 공연장 오시는 길을 볼 수 있고 예매 버튼을 누르면 작품별 네이버 예약으로 연결됩니다.' },
   { pages: ['faq', 'contact', 'about'], q: '파릇 문의 메일과 전화번호는 무엇인가요?', a: '대표전화는 070-8952-2151, 공연·제휴 문의는 contact@paroot.kr, 오디션 지원은 audition@paroot.kr입니다. 예전에 안내된 contact@paroot.co.kr은 쓰지 않는 주소라 메일이 전달되지 않으니 위 주소로 보내 주세요.' },
 ];
 
@@ -489,11 +490,11 @@ export const BLOG_CATEGORIES = ['공연 고르기', '데이트·모임', '아이
 
 // 키워드 → 담당 페이지(내부 링크·llms.txt)
 export const KEYWORDS = [
-  ['대학로 연극', ''], ['혜화 연극', ''], ['대학로 연극 추천', 'shows/'], ['혜화 연극 추천', 'shows/'],
+  ['주식회사 파릇 · 파릇 · (주)파릇(공식 홈페이지)', ''], ['대학로 연극', 'shows/'], ['혜화 연극', 'shows/'], ['대학로 연극 추천', 'shows/'], ['혜화 연극 추천', 'shows/'],
   ['한뼘사이', 'shows/hanbbeumsai/'], ['사내연애 보고서', 'shows/office-romance-report/'], ['연극 플러팅', 'shows/flirting/'],
   ['드랙인혜화', 'shows/drag-in-hyehwa/'], ['늑대숲 또옹돼지 원정대', 'shows/wolf-forest-piglets/'], ['피노키오야 노올자', 'shows/pinocchio/'], ['수상한 룸메이트 · 비누향기', 'shows/suspicious-roommate/'],
   ['대학로 공연장 오시는 길', 'visit/'], ['대학로 어린이 뮤지컬', 'shows/#kids'],
-  ['파릇 · 주식회사 파릇 · PAROOT(회사 소개)', 'about/'], ['파릇 연극 · 파릇 공연(작품 목록·예매)', 'shows/'], ['파릇 문의(대표전화·contact@paroot.kr·audition@paroot.kr)', 'contact/'],
+  ['파릇 회사소개 · 파릇 연혁 · PAROOT', 'about/'], ['파릇 연극 · 파릇 공연(작품 목록·예매)', 'shows/'], ['파릇 문의(대표전화·contact@paroot.kr·audition@paroot.kr)', 'contact/'],
 ];
 
 // 계산 도우미
@@ -578,4 +579,5 @@ export const GUIDE_HUBS = [
   { t: '언제, 얼마에', items: [['혜화 연극 시간표', 'hyehwa-play-time'], ['대학로 연극 가격', 'daehakro-play-price-discount'], ['연극 예매 방법', 'daehakro-play-booking'], ['혜화역 연극 가는 길', 'hyehwa-station-play'], ['연극 지각 입장', 'late-arrival-rule'], ['연극 관람 연령', 'viewing-age']] },
   { t: '누구와 볼까', items: [['대학로 연극 데이트', 'play-date-hub'], ['크리스마스 연극', 'christmas-play-daehakro'], ['대학로 어린이 뮤지컬', 'daehakro-kids-musical'], ['부모님과 연극', 'parents-play'], ['혼자 보는 연극', 'daehakro-play-solo'], ['회사 단체 관람', 'company-group-viewing']] },
   { t: '작품별 안내', items: [['한뼘사이', 'hanbbeumsai-play-guide'], ['사내연애 보고서', 'office-romance-guide'], ['플러팅', 'flirting-play-guide'], ['수상한 룸메이트', 'roommate-play-guide'], ['드랙인혜화', 'drag-in-hyehwa-guide'], ['파릇 관람평 12,288건', 'paroot-reviews']] },
+  { t: '파릇 알아보기', items: [['주식회사 파릇', 'paroot-company'], ['파릇 홈페이지', 'paroot-homepage'], ['파릇 연극', 'paroot-plays'], ['파릇 공연 예매', 'paroot-booking'], ['파릇 공연장', 'paroot-venues'], ['파릇 연혁', 'paroot-history']] },
 ];
