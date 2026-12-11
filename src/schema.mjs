@@ -118,6 +118,10 @@ export function blogPosting(p, url, image) {
     publisher: { '@id': ORG_ID() },
     image,
     ...(p.show ? { about: { '@id': SITE.url + `shows/${p.show}/#event` } } : {}),
+    ...(() => { // 본문에서 링크한 다른 공연
+      const m = [...new Set([...(p.main || '').matchAll(/\]\(shows\/([a-z0-9-]+)\//g)].map(x => x[1]))].filter(s => s !== p.show && SHOWS.some(x => x.slug === s));
+      return m.length ? { mentions: m.map(s => ({ '@id': SITE.url + `shows/${s}/#event` })) } : {};
+    })(),
   };
 }
 

@@ -2,7 +2,8 @@
 import { SITE, SHOWS, FAQ, HISTORY, AWARDS, PRESS, VENUES, WHO, TOUR_CITIES, totalReviews, avgRating, showBySlug, NOTICES, noticeStatus, noticePeriod, sortedNotices } from './data.mjs';
 import { esc, img, phImg, kdate } from './lib.mjs';
 import { ico } from './layout.mjs';
-import { showCard, ratingBars, reviewCard, faqAcc, venueCard, postCard, lightbox, rankTable } from './parts.mjs';
+import { showCard, ratingBars, reviewCard, faqAcc, venueCard, postCard, lightbox, rankTable, hubList } from './parts.mjs';
+import { hubGroups } from './related.mjs';
 
 const H = () => showBySlug('hanbbeumsai');
 
@@ -227,6 +228,8 @@ function blog(u, posts) {
   return `<section class="sec sec-soft" id="guide" aria-labelledby="bgTitle">
   <div class="wrap">
     <div class="sec-head"><div><p class="eyebrow">Daehak-ro Guide</p><h2 class="h2" id="bgTitle">대학로 연극 가이드</h2><p class="lead">공연 고르는 법부터 데이트 동선, 아이와 처음 보는 공연까지. 파릇 공연기획팀이 매일 정리합니다.</p></div><a class="btn btn-dark" href="${u('blog/')}">가이드 전체 보기${ico('arrow')}</a></div>
+    ${hubList(u, hubGroups(posts))}
+    <h3 class="hub-new">새로 올라온 글</h3>
     <div class="posts">${posts.slice(0, 3).map(p => postCard(u, p)).join('')}</div>
   </div>
 </section>`;

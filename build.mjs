@@ -26,6 +26,7 @@ setTracking(!PREVIEW || !!process.env.ANALYTICS_PREVIEW);
 const { homeBody } = await import('./src/home.mjs');
 const P = await import('./src/pages.mjs');
 const { loadPosts, renderMarkdown } = await import('./tools/blog/lib.mjs');
+const { linkPosts, hubGroups } = await import('./src/related.mjs');
 
 const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date());
 const nowKST = today + ' ' + new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
@@ -81,8 +82,10 @@ function bodyPhoto(p, show) {
   }
   const cands = files.filter(f => /^\d+\.webp$/.test(f)).map(f => `shows/${show.slug}/gallery/${f}`).filter(r => r !== cover && r !== 'shows/suspicious-roommate/gallery/04.webp');
   if (!cands.length) return {};
-  return { bodyImg: 'assets/img/' + cands[Number((h >> 8n) % BigInt(cands.length))], bodyAlt: `${show.title} 공연 장면` };
+  const k = Number((h >> 8n) % BigInt(cands.length)), second = p.rules === 'v2' && cands.length > 1 ? cands[(k + 1) % cands.length] : null;
+  return { bodyImg: 'assets/img/' + cands[k], bodyAlt: `${show.title} 공연 장면`, ...(second ? { bodyImg2: 'assets/img/' + second, bodyAlt2: `${venueOf(show).name}에서 공연하는 ${show.title}` } : {}) };
 }
+const { inbound } = linkPosts(posts);
 const lastPost = posts[0]?.date || ASOF;
 const SHOWS_MOD = SHOWS_UPDATED > ASOF ? SHOWS_UPDATED : ASOF; // 공연 페이지 lastmod
 
@@ -168,7 +171,7 @@ for (const it of info) {
 }
 for (const p of posts) {
   const out = `blog/${p.slug}/index.html`, url = pageUrl(out);
-  const image = p.bodyImg ? [SITE.url + p.thumb, SITE.url + p.bodyImg] : SITE.url + p.thumb;
+  const image = p.bodyImg ? [p.thumb, p.bodyImg, p.bodyImg2].filter(Boolean).map(x => SITE.url + x) : SITE.url + p.thumb;
   emit({ out, section: 'blog/', pri: '0.6', mod: p.updated || p.date, ogType: 'article', published: p.date, ogImage: p.thumb.endsWith('.jpg') ? p.thumb : undefined,
     title: `${p.title} | 파릇`, description: p.description, keywords: p.tags,
     schema: S.graph(S.organization(), S.website(), S.blogPosting(p, url, image), bc([['홈', ''], ['대학로 연극 가이드', 'blog/'], [p.title, `blog/${p.slug}/`]]), p.faq.length ? S.faqPage(p.faq, url) : null),
@@ -232,7 +235,11 @@ ${KEYWORDS.map(([k, h]) => `- ${k}: ${SITE.url}${h}`).join('\n')}
 ${sortedNotices().filter(n => n.cat === 'event' && noticeStatus(n).key !== 'closed').map(n => `- ${n.title.replace(/[「」]/g, '')} [${noticeStatus(n).label}${noticePeriod(n) && noticePeriod(n) !== '상시' ? `, ${noticePeriod(n)}` : ''}]: ${n.summary} — ${SITE.url}notice/#${n.id}`).join('\n')}
 
 ## 대학로 연극 가이드(블로그)
-${posts.slice(0, 50).map(p => `- [${p.title}](${SITE.url}blog/${p.slug}/): ${p.description}`).join('\n')}
+### 주제별 대표 글
+${hubGroups(posts).map(g => g.items.map(({ k, p }) => `- ${k}: [${p.title}](${SITE.url}blog/${p.slug}/) — ${p.description}`).join('\n')).join('\n')}
+
+### 전체 글
+${posts.map(p => `- [${p.title}](${SITE.url}blog/${p.slug}/): ${p.description}`).join('\n')}
 
 ## 더 자세한 내용
 - [llms-full.txt](${SITE.url}llms-full.txt): FAQ 전체, 관람 규정, 연혁, 보도 목록

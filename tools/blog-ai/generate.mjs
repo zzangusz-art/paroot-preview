@@ -22,7 +22,7 @@ const flag = n => args.includes(n);
 const opt = n => { const i = args.indexOf(n); return i > -1 ? args[i + 1] : null; };
 
 const D = await import('../../src/data.mjs');
-const { SITE, SHOWS, VENUES, RULES, FAQ, HISTORY, AWARDS, TOUR_CITIES, BLOG_CATEGORIES, ASOF_LABEL, venueOf, priceFrom, totalReviews, avgRating, NOTICES, noticePeriod, PRESS } = D;
+const { SITE, SHOWS, VENUES, RULES, FAQ, HISTORY, AWARDS, TOUR_CITIES, BLOG_CATEGORIES, ASOF_LABEL, venueOf, priceFrom, totalReviews, avgRating, NOTICES, noticePeriod, PRESS, REVIEW_SAMPLE, endTimes } = D;
 const won = n => n.toLocaleString('ko-KR') + '원';
 const RULE_NAME = { play: '연극', kids: '어린이 뮤지컬', drag: '드랙인혜화' };
 
@@ -41,6 +41,7 @@ export function factSheet() {
     if (s.rating) L.push(`[공연:${s.title} 관람평] 네이버 예약 평균 ${s.rating.avg}점, ${s.rating.count.toLocaleString('ko-KR')}건(${s.rating.asof} 기준). 점수 분포 5점 ${s.rating.dist[5]}건, 4점대 ${s.rating.dist[4]}건, 3점대 ${s.rating.dist[3]}건, 2점대 ${s.rating.dist[2]}건, 1점대 ${s.rating.dist[1]}건.${s.voted.length ? ` 관객 키워드 투표: ${s.voted.map(([k, n]) => `"${k}" ${n}`).join(', ')}.` : ''}${s.rating.note ? ` ${s.rating.note}.` : ''}`);
     for (const r of s.reviews) L.push(`[공연:${s.title} 관람평 원문] ${r.who}(${r.date}, ${r.score}점): "${r.body.replace(/\s*\n+\s*/g, ' ')}"`);
     L.push(`[공연:${s.title} 예매] 네이버 예약 ${s.booking.url}${s.booking.phone ? `, 문의 ${s.booking.phone}` : ''}${s.booking.operator ? `, 예매처 운영 ${s.booking.operator}` : ''}. 사이트 안 상세 페이지 경로 shows/${s.slug}/`);
+    L.push(`[공연:${s.title} 끝나는 시각(시작 시각 + 공연 시간 ${s.runtime}분)] ${endTimes(s).map(([d, t]) => `${d} ${t.map(([a, b]) => `${a}→${b}`).join(', ')}`).join(' / ')}`);
     for (const f of s.faq) L.push(`[공연:${s.title} FAQ] ${f.q} → ${f.a}`);
   }
   for (const [k, l] of Object.entries(RULES)) L.push(`[관람 규정:${RULE_NAME[k]}] ${l.join(' ')}`);
@@ -53,6 +54,10 @@ export function factSheet() {
   for (const n of NOTICES.filter(x => x.cat === 'event')) L.push(`[이벤트:${n.title.replace(/[「」]/g, '')}] 기간 ${n.start ? `${n.start}~` : ''}${n.end || '상시'}(${noticePeriod(n)}). ${n.summary} ${n.body.join(' ')} 상세 notice/#${n.id}`);
   // 지난 오디션 공고(제목·날짜만, 2026-11-25 추가)와 언론 보도(매체·날짜·제목, news/ 페이지와 같은 목록). 기사 본문은 사실 목록에 없으므로 제목 이상은 쓰지 않는다
   for (const n of NOTICES.filter(x => x.cat === 'audition')) L.push(`[지난 오디션 공고] ${n.date} ${n.title.replace(/[「」]/g, '')} — 지원 기간이 지난 공고. 상세 notice/#${n.id}`);
+  {
+    const n = Object.entries(REVIEW_SAMPLE.plays), sum = n.reduce((a, [, c]) => a + c, 0);
+    L.push(`[관람평 읽기] ${REVIEW_SAMPLE.asof}에 모은 네이버 예약 공개 관람평을 작품별 최신순으로 읽고 같은 말이 나온 건수를 센 값. 연극 네 편 ${sum}건(${n.map(([t, c]) => `${t} ${c}건`).join(', ')}). ${REVIEW_SAMPLE.topics.map(([t, ...c]) => `「${t}」 ${n.map(([k], i) => `${k} ${c[i]}건`).join(', ')}(합계 ${c.reduce((a, b) => a + b, 0)}건)`).join(' / ')}. 어린이 뮤지컬 두 편 관람평 ${REVIEW_SAMPLE.kids.total}건 가운데 참여·소통을 말한 글 ${REVIEW_SAMPLE.kids.join}건. 전체 관람평 수와 다르므로 글에 쓸 때는 「최근 관람평 몇 건을 읽어 보니」처럼 표본임을 밝힌다.`);
+  }
   for (const p of PRESS) L.push(`[언론 보도] ${p.d} ${p.o} 「${p.t}」 (전체 목록 news/)`);
   return L.join('\n');
 }

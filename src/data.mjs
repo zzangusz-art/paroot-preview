@@ -542,3 +542,31 @@ function factFaq(s) {
   return out;
 }
 for (const s of SHOWS) s.faq = [...s.faq, ...factFaq(s)];
+
+// ── 관람평 읽기(2026-12-11 추가) ──
+// 2026년 10월 20~26일에 모은 네이버 예약 공개 관람평(작품별 최신순)을 글에서 인용할 수 있게 센 값. 사람이 문장을 확인해 뜻이 다른 것은 뺐다.
+// 자료: research/reviews/*.json. 다시 모으면 이 표도 다시 센다.
+export const REVIEW_SAMPLE = {
+  asof: '2026년 10월',
+  plays: { '한뼘사이': 47, '사내연애 보고서': 50, '플러팅': 47, '수상한 룸메이트': 48 }, // 합계 192건
+  topics: [ // [주제, 한뼘사이, 사내연애 보고서, 플러팅, 수상한 룸메이트]
+    ['배우의 연기', 12, 20, 18, 17],
+    ['시간 가는 줄 몰랐다·지루할 틈이 없었다', 6, 9, 10, 2],
+    ['감동·눈물', 2, 3, 1, 18],
+    ['멀티맨·멀티걸(1인 다역)', 9, 3, 4, 4],
+    ['연인·데이트', 2, 3, 10, 3],
+    ['연극을 처음 봤다', 4, 3, 5, 3],
+  ],
+  kids: { total: 82, join: 34 }, // 어린이 뮤지컬 두 편 관람평 82건 중 참여·소통을 말한 34건
+};
+// 회차별 끝나는 시각(시작 시각 + 공연 시간). 회차표가 바뀌면 자동으로 따라간다
+export const endTime = (hm, min) => { const [h, m] = hm.split(':').map(Number); const t = (h * 60 + m + min) % 1440; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+export const endTimes = s => s.schedule.map(([d, t]) => [d, [...t.replace(/\(.*?\)/g, '').matchAll(/\d{1,2}:\d{2}/g)].map(m => [m[0], endTime(m[0], s.runtime)])]);
+
+// 대표 글(2026-12-11): 검색어마다 한 편을 정해 홈·가이드 목록에서 항상 연결한다. [검색어, 글 slug]
+export const GUIDE_HUBS = [
+  { t: '무엇을 볼까', items: [['대학로 연극 추천', 'daehakro-play-recommend-2026'], ['대학로 연극 순위', 'daehakro-play-ranking'], ['혜화 연극 추천', 'hyehwa-play-recommend'], ['대학로 로맨틱 코미디', 'daehakro-romance-play'], ['대학로 공연 추천', 'daehakro-show-recommend'], ['서울 연극 추천', 'seoul-play-recommend']] },
+  { t: '언제, 얼마에', items: [['혜화 연극 시간표', 'hyehwa-play-time'], ['대학로 연극 가격', 'daehakro-play-price-discount'], ['연극 예매 방법', 'daehakro-play-booking'], ['혜화역 연극 가는 길', 'hyehwa-station-play'], ['연극 지각 입장', 'late-arrival-rule'], ['연극 관람 연령', 'viewing-age']] },
+  { t: '누구와 볼까', items: [['대학로 연극 데이트', 'play-date-hub'], ['크리스마스 연극', 'christmas-play-daehakro'], ['대학로 어린이 뮤지컬', 'daehakro-kids-musical'], ['부모님과 연극', 'parents-play'], ['혼자 보는 연극', 'daehakro-play-solo'], ['회사 단체 관람', 'company-group-viewing']] },
+  { t: '작품별 안내', items: [['한뼘사이', 'hanbbeumsai-play-guide'], ['사내연애 보고서', 'office-romance-guide'], ['플러팅', 'flirting-play-guide'], ['수상한 룸메이트', 'roommate-play-guide'], ['드랙인혜화', 'drag-in-hyehwa-guide'], ['파릇 관람평 12,288건', 'paroot-reviews']] },
+];

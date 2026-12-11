@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { SITE, SHOWS, FAQ, VENUES, PRESS, NOTICES, BLOG_CATEGORIES, venueOf, priceFrom, ASOF_LABEL, totalReviews, noticeStatus, sortedNotices } from './data.mjs';
 import { esc, won, img, phImg, kdate, nl2br } from './lib.mjs';
 import { ico } from './layout.mjs';
-import { showCard, ratingBars, reviewCard, faqAcc, venueCard, rulesList, crumbs, postCard, mapUrl, ratingLine, lightbox, noticeItem, rankTable } from './parts.mjs';
+import { showCard, ratingBars, reviewCard, faqAcc, venueCard, rulesList, crumbs, postCard, mapUrl, ratingLine, lightbox, noticeItem, rankTable, hubList, textLinks } from './parts.mjs';
+import { hubGroups, showGuides } from './related.mjs';
 import { trackingTools, selfStats } from './analytics.mjs';
 const TOOL = { ga4: 'Google 애널리틱스 4', gtm: 'Google 태그 관리자', naver: '네이버 애널리틱스', clarity: 'Microsoft Clarity' };
 import { historyBlock, awardsPress, ctaBand, pressCard } from './home.mjs';
@@ -48,7 +49,7 @@ export function showPage(u, s, posts) {
   const v = venueOf(s);
   const im = IMGS[s.slug];
   const others = SHOWS.filter(x => x.id !== s.id);
-  const related = posts.filter(p => p.show === s.slug).slice(0, 3);
+  const guides = showGuides(posts, s.slug), related = guides.slice(0, 3);
   const maxNormal = Math.max(...s.prices.map(p => p.normal));
   const table = [['공연장', `${esc(v.name)}${v.alias ? ` (${esc(v.alias)})` : ''}<br><small>${esc(v.addr)}</small>`], ['가는 길', esc(v.walk)], ['공연 기간', esc(s.sinceLabel)], ['공연 시간', `${s.runtime}분`], ['관람 연령', esc(s.age)], ['회차', s.schedule.map(([d, t]) => `${d} ${t}`).join('<br>')], ['가격', `정가 ${won(maxNormal)} · 할인 ${won(priceFrom(s))}부터`], ['제작', esc(s.credits || SITE.name)]];
   const firstAnswer = `${s.full}${s.original ? `(원작 「${s.original}」)` : ''}은 ${s.lead.replace(/\.$/, '')}. 공연장은 ${v.name}(${v.addr}), 공연 시간은 ${s.runtime}분, 관람 연령은 ${s.age.replace(/\(.*\)/, '')}입니다.`;
@@ -118,7 +119,7 @@ ${s.rating ? `<section class="sec-tight sec-soft" id="reviews"><div class="wrap"
   <div><p class="eyebrow">FAQ</p><h2 class="h2" style="font-size:clamp(24px,3vw,34px)">${esc(s.title)}<br>자주 묻는 질문</h2></div>
   ${faqAcc(s.faq, `sfaq-${s.id}`, { open: 1 })}
 </div></section>
-${related.length ? `<section class="sec-tight"><div class="wrap"><h2 class="h2" style="font-size:clamp(24px,3vw,34px);margin-bottom:24px">${esc(s.title)} 관련 가이드</h2><div class="posts">${related.map(p => postCard(u, p)).join('')}</div></div></section>` : ''}
+${related.length ? `<section class="sec-tight"><div class="wrap"><h2 class="h2" style="font-size:clamp(24px,3vw,34px);margin-bottom:24px">${esc(s.title)} 관련 가이드</h2><div class="posts">${related.map(p => postCard(u, p)).join('')}</div>${guides.length > 3 ? textLinks(u, guides.slice(3, 11)) : ''}</div></section>` : ''}
 <section class="lineup" style="padding:clamp(64px,8vw,100px) 0"><div class="wrap"><h2 class="h2" style="font-size:clamp(24px,3vw,34px);margin-bottom:28px">함께 보면 좋은 파릇 공연</h2></div><div class="lu-pin static"><div class="lu-rail">${others.map(x => showCard(u, x)).join('')}</div></div></section>
 <div class="mbar"><a class="btn btn-line" href="#price">가격·회차</a><a class="btn btn-pink" href="${s.booking.url}" target="_blank" rel="noopener" data-book="${esc(s.title)}">${ico('ticket')}예매하기</a></div>
 ${lightbox}`;
@@ -264,6 +265,7 @@ export function faqPage(u) {
 // ── 블로그 ──
 export function blogIndex(u, posts) {
   return `${pageHd(u, { crumb: [['홈', ''], ['대학로 연극 가이드', 'blog/']], eyebrow: 'Daehak-ro Guide', title: '대학로 연극 가이드', lead: '공연 고르는 법, 데이트·모임 동선, 아이와 처음 보는 공연, 관람 매너까지. 파릇 공연기획팀이 현장에서 받는 질문으로 정리합니다.' })}
+<section class="sec-tight hub-sec"><div class="wrap">${hubList(u, hubGroups(posts))}</div></section>
 <section class="sec-tight"><div class="wrap">
   <div class="blog-filter" role="group" aria-label="글 분류"><button class="chip" type="button" data-cat="all" aria-pressed="true">전체</button>${BLOG_CATEGORIES.map(c => `<button class="chip" type="button" data-cat="${esc(c)}" aria-pressed="false">${esc(c)}</button>`).join('')}</div>
   <div class="posts" id="postList" data-initial="9">${posts.map((p, i) => postCard(u, p, { lazy: i > 2 })).join('')}</div>
@@ -273,12 +275,15 @@ export function blogIndex(u, posts) {
 
 export function blogPost(u, p, posts) {
   const show = p.show ? SHOWS.find(s => s.slug === p.show) : null;
-  const rel = posts.filter(x => x.slug !== p.slug && (x.category === p.category || (show && x.show === p.show))).slice(0, 3);
+  const rel = p.card || [], more = p.more || [];
   // 본문 사진은 두 번째 소제목 앞(첫 구간을 읽은 뒤)에 넣는다
   const fig = p.bodyImg ? `<figure class="post-fig">${img(u, p.bodyImg, p.bodyAlt, { sizes: '(max-width: 800px) 100vw, 760px' })}<figcaption>${esc(p.bodyAlt)}</figcaption></figure>\n` : '';
-  const html = !fig ? p.html : p.html.includes('<h2 id="h-2"') ? p.html.replace('<h2 id="h-2"', fig + '<h2 id="h-2"') : p.html + '\n' + fig;
+  let html = !fig ? p.html : p.html.includes('<h2 id="h-2"') ? p.html.replace('<h2 id="h-2"', fig + '<h2 id="h-2"') : p.html + '\n' + fig;
+  // 긴 글(작성 기준 v2)은 중간에 사진을 한 장 더 넣고, 「한눈에 보기」를 상자로 묶는다
+  if (p.bodyImg2 && html.includes('<h2 id="h-5"')) html = html.replace('<h2 id="h-5"', `<figure class="post-fig">${img(u, p.bodyImg2, p.bodyAlt2, { sizes: '(max-width: 800px) 100vw, 760px' })}<figcaption>${esc(p.bodyAlt2)}</figcaption></figure>\n<h2 id="h-5"`);
+  html = html.replace(/<h2 id="h-1">한눈에 보기<\/h2>\s*<ul>([\s\S]*?)<\/ul>/, '<div class="glance"><h2 id="h-1">한눈에 보기</h2><ul>$1</ul></div>');
   return `<div class="readbar" aria-hidden="true"></div>
-<section class="page-hd"><div class="wrap">${crumbs(u, [['홈', ''], ['대학로 연극 가이드', 'blog/'], [p.category, 'blog/']])}<p class="eyebrow">${esc(p.category)}</p><h1 style="font-size:clamp(28px,4.2vw,50px)">${esc(p.title)}</h1><p class="lead">${esc(p.description)}</p><div class="post-meta"><span>${kdate(p.date)}</span><span>${p.minutes}분 읽기</span><a href="${u('about/')}#team">${esc(p.author || '파릇 공연기획팀')}</a></div></div></section>
+<section class="page-hd"><div class="wrap">${crumbs(u, [['홈', ''], ['대학로 연극 가이드', 'blog/'], [p.category, 'blog/']])}<p class="eyebrow">${esc(p.category)}</p><h1 style="font-size:clamp(28px,4.2vw,50px)">${esc(p.title)}</h1><p class="lead">${esc(p.description)}</p><div class="post-meta"><span><time datetime="${p.date}">${kdate(p.date)}</time>${p.updated && p.updated > p.date ? ` · <time datetime="${p.updated}">${kdate(p.updated)}</time> 고침` : ''}</span><span>${p.minutes}분 읽기</span><a href="${u('about/')}#team">${esc(p.author || '파릇 공연기획팀')}</a></div></div></section>
 <section class="sec-tight"><div class="wrap article">
   <article>
     <div class="post-cover">${img(u, p.thumb, p.title, { priority: true })}</div>
@@ -295,7 +300,7 @@ export function blogPost(u, p, posts) {
   </article>
   <aside class="toc" aria-label="목차"><b>CONTENTS</b><ol>${p.toc.map(t => `<li><a href="#${t.id}">${esc(t.t)}</a></li>`).join('')}${p.faq.length ? '<li><a href="#h-faq">자주 묻는 질문</a></li>' : ''}</ol>${show ? `<a class="btn btn-pink btn-s toc-book" href="${show.booking.url}" target="_blank" rel="noopener" data-book="${esc(show.title)}">${ico('ticket')}${esc(show.title)} 예매</a>` : ''}</aside>
 </div></section>
-${rel.length ? `<section class="sec-tight sec-soft"><div class="wrap"><h2 class="h2" style="font-size:clamp(22px,2.6vw,30px);margin-bottom:24px">이어서 읽기</h2><div class="posts">${rel.map(x => postCard(u, x)).join('')}</div></div></section>` : ''}`;
+${rel.length ? `<section class="sec-tight sec-soft"><div class="wrap"><h2 class="h2" style="font-size:clamp(22px,2.6vw,30px);margin-bottom:24px">이어서 읽기</h2><div class="posts">${rel.map(x => postCard(u, x)).join('')}</div>${more.length ? `<h3 class="hub-new">더 읽을 글</h3>${textLinks(u, more)}` : ''}</div></section>` : ''}`;
 }
 
 export function privacy(u) {
